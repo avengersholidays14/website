@@ -12,11 +12,11 @@ export const company = {
   gstin: '33AVGHL1234K1ZP',
   registration: 'TN/TOUR/2013/04417',
 
-  phonePrimary: '+91 73388 01738',
+  phonePrimary: '+91 93602 08123',
   phoneSecondary: '+91 90031 77482',
-  whatsapp: '+91 73388 01738',
+  whatsapp: '+91 93602 08123',
   /** Digits only — used to build wa.me links. */
-  whatsappDigits: '917338801738',
+  whatsappDigits: '919360208123',
   emailGeneral: 'avengersholidayss@gmail.com',
   emailSupport: 'support@avengersholidays.in',
 
@@ -39,7 +39,7 @@ export const company = {
 
   socials: [
     { label: 'Instagram', handle: '@avengersholidays', href: 'https://www.instagram.com/avengersholidays' },
-    { label: 'WhatsApp', handle: '+91 73388 01738', href: 'https://wa.me/917338801738?text=Hi%20Avengers%20Holidays%2C%20I%27d%20like%20to%20know%20more%20about%20your%20tour%20packages.' },
+    { label: 'WhatsApp', handle: '+91 93602 08123', href: 'https://wa.me/919360208123?text=Hi%20Avengers%20Holidays%2C%20I%27d%20like%20to%20know%20more%20about%20your%20tour%20packages.' },
   ],
 
   bank: {
