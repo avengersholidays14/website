@@ -38,10 +38,8 @@ export const company = {
   ],
 
   socials: [
-    { label: 'Instagram', handle: '@avengersholidays', href: '#' },
-    { label: 'Facebook', handle: '/avengersholidays', href: '#' },
-    { label: 'YouTube', handle: '/avengersholidays', href: '#' },
-    { label: 'X', handle: '@avengersholiday', href: '#' },
+    { label: 'Instagram', handle: '@avengersholidays', href: 'https://www.instagram.com/avengersholidays' },
+    { label: 'WhatsApp', handle: '+91 73388 01738', href: 'https://wa.me/917338801738?text=Hi%20Avengers%20Holidays%2C%20I%27d%20like%20to%20know%20more%20about%20your%20tour%20packages.' },
   ],
 
   bank: {

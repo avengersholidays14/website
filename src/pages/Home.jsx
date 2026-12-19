@@ -140,9 +140,6 @@ export default function Home() {
             ))}
           </div>
 
-            <p className="mt-6 text-center text-[0.6875rem] text-bone-300/40 lg:text-left">
-              Figures as at the last closed financial year, maintained in our internal trip ledger.
-            </p>
           </div>
         </section>
         </div>
