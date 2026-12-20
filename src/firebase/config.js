@@ -21,12 +21,18 @@ const REQUIRED_KEYS = [
   'VITE_FIREBASE_APP_ID',
 ]
 
-for (const key of REQUIRED_KEYS) {
-  if (!import.meta.env[key]) {
-    throw new Error(
-      `[firebase] Missing ${key}. Create .env.local with the Firebase web config (see README).`,
-    )
-  }
+/**
+ * Missing configuration is reported, never thrown at module load: a thrown
+ * import error leaves the page blank with no way to explain itself. The entry
+ * point (src/main.jsx) renders a visible message when this list is non-empty.
+ */
+export const missingFirebaseKeys = REQUIRED_KEYS.filter((key) => !import.meta.env[key])
+export const isFirebaseConfigured = missingFirebaseKeys.length === 0
+if (!isFirebaseConfigured) {
+  console.error(
+    `[firebase] Missing configuration: ${missingFirebaseKeys.join(', ')}. ` +
+      'Set the VITE_FIREBASE_* variables in the build environment (e.g. Vercel).',
+  )
 }
 
 export const firebaseConfig = {
@@ -41,13 +47,13 @@ export const firebaseConfig = {
     : {}),
 }
 
-const app = initializeApp(firebaseConfig)
+const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null
 
-/** Firestore instance — all collections live here. */
-export const db = getFirestore(app)
+/** Firestore instance — all collections live here (null when unconfigured). */
+export const db = app ? getFirestore(app) : null
 
 /** Firebase Authentication (Email/Password admin + staff accounts). */
-export const auth = getAuth(app)
+export const auth = app ? getAuth(app) : null
 
 /**
  * Local-only emulator wiring for UAT/QA (env-gated, inert in production):
@@ -55,12 +61,12 @@ export const auth = getAuth(app)
  * Auth + Firestore point at the local Firebase Emulator Suite so browser
  * testing never touches production data. Production builds never set this.
  */
-if (import.meta.env.VITE_FIREBASE_EMULATOR === 'true') {
+if (app && import.meta.env.VITE_FIREBASE_EMULATOR === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
 }
 
 /** Cloud Storage — image files only; Firestore stores metadata + URLs. */
-export const storage = getStorage(app)
+export const storage = app ? getStorage(app) : null
 
 export default app

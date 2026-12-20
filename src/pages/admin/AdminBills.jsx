@@ -36,8 +36,6 @@ import {
   formatGstRate,
 } from '../../data/bills'
 import { useCompanyProfile } from '../../firebase/collections/company'
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
 import { BILL_STATUSES, PAYMENT_MODES } from '../../data/constants'
 import {
   advanceBillStatus,
@@ -1028,6 +1026,11 @@ function PrintOverlay({ bill, onClose }) {
     }
     setDownloading(true)
     try {
+      // Load the PDF stack only when an invoice is actually downloaded.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ])
       const canvas = await html2canvas(sheet, {
         scale: 2,
         useCORS: true,
