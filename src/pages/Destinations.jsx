@@ -7,6 +7,7 @@ import Button from '../components/ui/Button'
 import FilterPills from '../components/ui/FilterPills'
 import SearchInput from '../components/ui/SearchInput'
 import { CardSkeletonGrid, EmptyState, ErrorState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { img } from '../data/images'
 import { usePublishedDestinations } from '../firebase/collections/destinations'
 
@@ -77,6 +78,11 @@ export default function Destinations() {
 
   return (
     <>
+      <Seo
+        title="Destinations"
+        description="Explore South India destinations covered by Avengers Holidays: Tamil Nadu hill stations, Kerala backwaters, Karnataka coffee estates and coastal towns."
+        path="/destinations"
+      />
       <Hero
         size="listing"
         titleSize="compact"

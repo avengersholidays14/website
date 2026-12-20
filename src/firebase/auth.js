@@ -183,6 +183,13 @@ export async function signOutUser() {
   await signOut(auth)
 }
 
+/** Current Firebase ID token for server-verified API calls. */
+export async function getFirebaseIdToken() {
+  const user = auth.currentUser
+  if (!user) return null
+  return user.getIdToken()
+}
+
 /**
  * Verify a RESTORED Firebase session against users/{uid} (page refresh).
  * Returns the app profile, or signs out + returns null when unauthorisable.

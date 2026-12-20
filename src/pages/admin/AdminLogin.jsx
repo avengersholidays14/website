@@ -73,6 +73,9 @@ export default function AdminLogin() {
 
   return (
     <div className="grid min-h-screen bg-navy-950 lg:grid-cols-[1.1fr_1fr]">
+      {/* Admin routes must never be indexed (React 19 hoists these to <head>). */}
+      <title>Admin Sign In | Avengers Holidays</title>
+      <meta name="robots" content="noindex,nofollow" />
       {/* Branding panel */}
       <div className="relative hidden isolate overflow-hidden lg:block">
         <img

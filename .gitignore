@@ -16,6 +16,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Service-account credentials must never be committed
+*adminsdk*.json
+*service*account*.json
 
 # Editor directories and files
 .vscode/*

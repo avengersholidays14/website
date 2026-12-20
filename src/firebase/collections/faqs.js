@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, query, serverTimestamp } from 'firebase/firestore'
+import { addDoc, collection, getDocs, query, serverTimestamp, where } from 'firebase/firestore'
 import {
   deleteDocById,
   pruneUndefined,
@@ -104,6 +104,19 @@ export function subscribeFaqs() {
     subscribeCollection(COLLECTION, { onData: (list) => onData(byOrder(list)), onError })
 }
 
+/**
+ * Active FAQs only — public site. The server-side filter is required because
+ * public reads are restricted to isActive == true by firestore.rules.
+ */
+export function subscribeActiveFaqs() {
+  return (onData, onError) =>
+    subscribeCollection(COLLECTION, {
+      filters: [where('isActive', '==', true)],
+      onData: (list) => onData(byOrder(list)),
+      onError,
+    })
+}
+
 /** Create or update a FAQ. Auto-ID on create. */
 export async function saveFaq(next, existing = null) {
   const clean = pruneUndefined({ ...next })
@@ -185,4 +198,9 @@ export async function seedFaqs() {
 
 export function useFaqs() {
   return useSubscription(subscribeFaqs())
+}
+
+/** Active FAQs only — public Home page. */
+export function useActiveFaqs() {
+  return useSubscription(subscribeActiveFaqs())
 }

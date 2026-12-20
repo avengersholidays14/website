@@ -12,6 +12,7 @@ import {
 import { db } from '../config'
 import { useSubscription } from '../hooks'
 import img from '../../data/images.js'
+import { deleteSupabaseImage, parseSupabasePublicUrl } from '../../supabase/storage'
 
 /**
  * `destinations` collection service — PHASE 2B.
@@ -128,7 +129,31 @@ export async function saveDestination(next, existing = null) {
 export const updateDestinationFields = (id, fields) => updateDocFields(COLLECTION, id, fields)
 
 /** Remove a destination. Packages keep their own destinationName copies. */
-export const deleteDestination = (id) => deleteDocById(COLLECTION, id)
+export async function deleteDestination(id) {
+  const snapshot = await getDoc(doc(db, COLLECTION, id)).catch(() => null)
+  const data = snapshot?.exists() ? snapshot.data() : null
+  // Best-effort Supabase file cleanup: the Firestore delete always proceeds,
+  // and a failed file delete is logged rather than blocking the record delete.
+  const imageUrls = [
+    data?.heroImage,
+    data?.cardImage,
+    ...(Array.isArray(data?.gallery) ? data.gallery : []),
+  ].filter((url) => typeof url === 'string' && url)
+  try {
+    await deleteDocById(COLLECTION, id)
+  } catch (error) {
+    throw Object.assign(new Error('Could not delete the destination.'), { cause: error })
+  }
+  for (const url of imageUrls) {
+    const parsed = parseSupabasePublicUrl(url)
+    if (!parsed) continue
+    try {
+      await deleteSupabaseImage(parsed.bucket, parsed.path)
+    } catch (error) {
+      console.warn('[destinations] Could not delete stored image', `${parsed.bucket}/${parsed.path}`, error?.message)
+    }
+  }
+}
 
 /**
  * Default attractions & highlights for each destination — used to backfill

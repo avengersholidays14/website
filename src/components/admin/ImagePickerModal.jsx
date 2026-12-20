@@ -144,10 +144,9 @@ export default function ImagePickerModal({
       let result
       if (SUPABASE_FOLDERS[folder]) {
         if (!supabase) throw new Error('Supabase is not configured.')
-        const { data: sess } = await supabase.auth.getSession()
-        if (!sess?.session) {
-          throw new Error('Supabase session not established. Create a matching Supabase user and re-login to the admin panel.')
-        }
+        // Firebase is the primary login. The storage helper sends the
+        // Firebase ID token to the server endpoint, which verifies the
+        // active Admin/Staff Firestore profile before using Supabase.
         result = await uploadSupabaseImage({
           file,
           bucket: SUPABASE_FOLDERS[folder],

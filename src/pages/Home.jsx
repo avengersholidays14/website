@@ -12,6 +12,7 @@ import TrustStrip from '../components/sections/TrustStrip'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
 import SmartImage from '../components/ui/SmartImage'
+import Seo from '../components/seo/Seo'
 import { company } from '../data/company'
 import { usePublishedReviews } from '../firebase/collections/reviews'
 import { usePublishedPackages } from '../firebase/collections/packages'
@@ -91,6 +92,8 @@ export default function Home() {
 
   return (
     <>
+      <Seo title="South India Tour Packages & Group Trips" path="/" />
+
       {/* ── 1. Cinematic Hero ──────────────────────────────────────────── */}
       <CinematicHero />
 

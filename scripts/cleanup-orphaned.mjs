@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { initializeApp } from 'firebase/app'
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { getFirestore, collection, getDocs, deleteDoc, doc, getDoc } from 'firebase/firestore'
+import { confirmDestructive } from './lib/confirm.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 function loadEnvFile(p) {
@@ -23,7 +24,9 @@ function loadEnvFile(p) {
   return v
 }
 const FILE_VARS = loadEnvFile(resolve(ROOT, '.env.local'))
-const env = (k) => process.env[k] ?? FILE_VARS[k]
+// Admin credentials must come inline from the environment, never from disk.
+const ADMIN_ONLY = ['ADMIN_EMAIL', 'ADMIN_PASSWORD']
+const env = (k) => (ADMIN_ONLY.includes(k) ? process.env[k] : (process.env[k] ?? FILE_VARS[k]))
 
 const email = env('ADMIN_EMAIL')
 const password = env('ADMIN_PASSWORD')
@@ -63,6 +66,15 @@ async function main() {
   })
 
   console.log('Orphaned expenses:', orphanedExp.length, 'orphaned bills:', orphanedBill.length)
+
+  const confirmed = await confirmDestructive(
+    process.argv.slice(2),
+    `About to permanently delete ${orphanedExp.length} orphaned expenses and ${orphanedBill.length} orphaned bills.`,
+  )
+  if (!confirmed) {
+    console.log('Cancelled — nothing was deleted.')
+    process.exit(0)
+  }
 
   let de = 0, db_ = 0
   for (const d of orphanedExp) { await deleteDoc(doc(db, 'expenses', d.id)); de++ }

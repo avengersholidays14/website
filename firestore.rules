@@ -117,7 +117,7 @@ service cloud.firestore {
 
     match /faqs/{faqId} {
       allow get, list: if isTeamMember();
-      allow get, list: if true;
+      allow get, list: if resource.data.isActive == true;
       allow create, update, delete: if isWriter();
     }
 
@@ -125,7 +125,7 @@ service cloud.firestore {
 
     match /routeDestinations/{stopId} {
       allow get, list: if isTeamMember();
-      allow get, list: if true;
+      allow get, list: if resource.data.isActive == true;
       allow create, update, delete: if isWriter();
     }
 

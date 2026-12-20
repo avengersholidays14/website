@@ -11,6 +11,7 @@ import {
 } from '../firestore'
 import { db } from '../config'
 import { useSubscription } from '../hooks'
+import { deleteSupabaseImage, parseSupabasePublicUrl } from '../../supabase/storage'
 
 /**
  * `packages` collection service — PHASE 2A.
@@ -122,7 +123,32 @@ export async function savePackage(next, existing = null) {
 export const updatePackageFields = (id, fields) => updateDocFields(COLLECTION, id, fields)
 
 /** Remove a package from the catalogue. Past trips/bills are untouched. */
-export const deletePackage = (id) => deleteDocById(COLLECTION, id)
+export async function deletePackage(id) {
+  const snapshot = await getDoc(doc(db, COLLECTION, id)).catch(() => null)
+  const data = snapshot?.exists() ? snapshot.data() : null
+  // Best-effort Supabase file cleanup: the Firestore delete always proceeds,
+  // and a failed file delete is logged rather than blocking the record delete.
+  const imageUrls = [
+    data?.image,
+    ...(Array.isArray(data?.gallery) ? data.gallery : []),
+    data?.heroImage,
+    data?.cardImage,
+  ].filter((url) => typeof url === 'string' && url)
+  try {
+    await deleteDocById(COLLECTION, id)
+  } catch (error) {
+    throw Object.assign(new Error('Could not delete the package.'), { cause: error })
+  }
+  for (const url of imageUrls) {
+    const parsed = parseSupabasePublicUrl(url)
+    if (!parsed) continue
+    try {
+      await deleteSupabaseImage(parsed.bucket, parsed.path)
+    } catch (error) {
+      console.warn('[packages] Could not delete stored image', `${parsed.bucket}/${parsed.path}`, error?.message)
+    }
+  }
+}
 
 /* ── React hooks (same `{data|rows, loading, error, reload}` contracts) ──── */
 

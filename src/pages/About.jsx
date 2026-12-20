@@ -23,6 +23,7 @@ import CTASection from '../components/sections/CTASection'
 import Hero from '../components/sections/Hero'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
+import Seo from '../components/seo/Seo'
 import SmartImage from '../components/ui/SmartImage'
 import { company } from '../data/company'
 import { img } from '../data/images'
@@ -162,6 +163,11 @@ export default function About() {
 
   return (
     <>
+      <Seo
+        title="About Us"
+        description="Avengers Holidays, founded in 2013 in Coimbatore, runs group trips across South India with honest pricing and carefully planned travel."
+        path="/about"
+      />
       <Hero
         size="page"
         titleSize="slight"

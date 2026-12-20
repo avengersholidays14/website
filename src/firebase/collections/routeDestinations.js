@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, query, serverTimestamp } from 'firebase/firestore'
+import { addDoc, collection, getDocs, query, serverTimestamp, where } from 'firebase/firestore'
 import {
   deleteDocById,
   pruneUndefined,
@@ -109,6 +109,7 @@ export function subscribeRouteDestinations() {
 export function subscribeActiveRouteDestinations() {
   return (onData, onError) =>
     subscribeCollection(COLLECTION, {
+      filters: [where('isActive', '==', true)],
       onData: (list) => onData(byOrder(list.filter((d) => d.isActive === true))),
       onError,
     })

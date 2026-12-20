@@ -20,6 +20,7 @@ import Hero from '../components/sections/Hero'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { telLink, whatsappLink } from '../data/company'
 import { useDestination } from '../firebase/collections/destinations'
 import { usePublishedPackages } from '../firebase/collections/packages'
@@ -54,34 +55,43 @@ export default function DestinationDetail() {
 
   if (loading) {
     return (
-      <div className="pt-32 pb-24">
-        <LoadingState label="Loading destination…" />
-      </div>
+      <>
+        <Seo title="Destinations" path={`/destinations/${id}`} />
+        <div className="pt-32 pb-24">
+          <LoadingState label="Loading destination…" />
+        </div>
+      </>
     )
   }
 
   if (error) {
     return (
-      <div className="shell pt-32 pb-24">
-        <ErrorState title="Could not load this destination" message={error.message} onRetry={reload} />
-      </div>
+      <>
+        <Seo title="Destinations" path={`/destinations/${id}`} />
+        <div className="shell pt-32 pb-24">
+          <ErrorState title="Could not load this destination" message={error.message} onRetry={reload} />
+        </div>
+      </>
     )
   }
 
   if (!data) {
     return (
-      <div className="shell pt-32 pb-24">
-        <EmptyState
-          icon={MapPin}
-          title="We could not find that destination"
-          message="The link may be out of date. Browse the full destination list to find what you are looking for."
-          action={
-            <Button to="/destinations" variant="primary" size="md">
-              All Destinations
-            </Button>
-          }
-        />
-      </div>
+      <>
+        <Seo title="Destinations" path={`/destinations/${id}`} />
+        <div className="shell pt-32 pb-24">
+          <EmptyState
+            icon={MapPin}
+            title="We could not find that destination"
+            message="The link may be out of date. Browse the full destination list to find what you are looking for."
+            action={
+              <Button to="/destinations" variant="primary" size="md">
+                All Destinations
+              </Button>
+            }
+          />
+        </div>
+      </>
     )
   }
 
@@ -91,6 +101,13 @@ export default function DestinationDetail() {
 
   return (
     <>
+      <Seo
+        title={destination.name || 'Destination'}
+        description={String(
+          destination.tagline || destination.shortDescription || 'South India destination by Avengers Holidays.',
+        ).slice(0, 158)}
+        path={`/destinations/${destination.id}`}
+      />
       <Hero
         size="detail"
         image={destination.heroImage}

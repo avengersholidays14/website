@@ -9,6 +9,7 @@ import FilterPills from '../components/ui/FilterPills'
 import Rating from '../components/ui/Rating'
 import SectionTitle from '../components/ui/SectionTitle'
 import { CardSkeletonGrid, EmptyState, ErrorState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { GROUP_TYPES } from '../data/constants'
 import { img } from '../data/images'
 import { averageRating as computeAverage, usePublishedReviews } from '../firebase/collections/reviews'
@@ -59,6 +60,11 @@ export default function Reviews() {
 
   return (
     <>
+      <Seo
+        title="Traveller Reviews"
+        description="Unedited reviews from families, colleges, schools and corporate groups who travelled with Avengers Holidays across South India."
+        path="/reviews"
+      />
       <Hero
         size="page"
         image={img.sunriseHill}

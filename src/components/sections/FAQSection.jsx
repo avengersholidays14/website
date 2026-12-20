@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { SEED_FAQS, useFaqs } from '../../firebase/collections/faqs'
+import { SEED_FAQS, useActiveFaqs } from '../../firebase/collections/faqs'
 
 /**
  * Frequently Asked Questions section for the Home page.
@@ -24,7 +24,7 @@ function normalize(raw) {
 const FALLBACK = SEED_FAQS.map((faq, i) => ({ ...faq, id: `seed-${i}`, order: i + 1, isActive: true }))
 
 export default function FAQSection() {
-  const { data: rawFaqs, loading, error } = useFaqs()
+  const { data: rawFaqs, loading, error } = useActiveFaqs()
   const [openId, setOpenId] = useState(null)
 
   const toggle = useCallback(

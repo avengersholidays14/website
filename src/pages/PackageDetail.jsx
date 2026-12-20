@@ -28,6 +28,7 @@ import Badge from '../components/ui/Badge'
 import Rating from '../components/ui/Rating'
 import SectionTitle from '../components/ui/SectionTitle'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { telLink, whatsappLink } from '../data/company'
 import { useDestination } from '../firebase/collections/destinations'
 import { usePackage, usePublishedPackages } from '../firebase/collections/packages'
@@ -115,38 +116,47 @@ export default function PackageDetail() {
 
   if (loading) {
     return (
-      <div className="pt-32 pb-24">
-        <LoadingState label="Loading package…" />
-      </div>
+      <>
+        <Seo title="Tour Packages" path={`/packages/${id}`} />
+        <div className="pt-32 pb-24">
+          <LoadingState label="Loading package…" />
+        </div>
+      </>
     )
   }
 
   if (error) {
     return (
-      <div className="shell pt-32 pb-24">
-        <ErrorState
-          title="Could not load this package"
-          message={error.message}
-          onRetry={reload}
-        />
-      </div>
+      <>
+        <Seo title="Tour Packages" path={`/packages/${id}`} />
+        <div className="shell pt-32 pb-24">
+          <ErrorState
+            title="Could not load this package"
+            message={error.message}
+            onRetry={reload}
+          />
+        </div>
+      </>
     )
   }
 
   if (!data) {
     return (
-      <div className="shell pt-32 pb-24">
-        <EmptyState
-          icon={PackageSearch}
-          title="We could not find that package"
-          message="It may have been renamed or unpublished. Browse all current packages to find a comparable trip."
-          action={
-            <Button to="/packages" variant="primary" size="md">
-              All Packages
-            </Button>
-          }
-        />
-      </div>
+      <>
+        <Seo title="Tour Packages" path={`/packages/${id}`} />
+        <div className="shell pt-32 pb-24">
+          <EmptyState
+            icon={PackageSearch}
+            title="We could not find that package"
+            message="It may have been renamed or unpublished. Browse all current packages to find a comparable trip."
+            action={
+              <Button to="/packages" variant="primary" size="md">
+                All Packages
+              </Button>
+            }
+          />
+        </div>
+      </>
     )
   }
 
@@ -154,8 +164,42 @@ export default function PackageDetail() {
   const waMessage = `Hi Avengers Holidays, I'd like a quote for the ${pkg.name} package (${pkg.duration}, ${formatCurrency(pkg.price)} per person).`
   const enquireHref = `/enquire?package=${pkg.id}&destination=${pkg.destinationId}`
 
+  // Only emit structured data when the price actually exists in Firestore.
+  const priceNumber = Number(pkg.price)
+  const tripJsonLd =
+    pkg.name && Number.isFinite(priceNumber) && priceNumber > 0
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'TouristTrip',
+          name: pkg.name,
+          description: String(pkg.shortDescription || pkg.overview || '').slice(0, 200) || undefined,
+          touristType: 'Group tours',
+          provider: {
+            '@type': 'TravelAgency',
+            name: 'Avengers Holidays',
+            url: 'https://avengersholidays.in',
+            telephone: '+91 93602 08123',
+          },
+          offers: {
+            '@type': 'Offer',
+            price: priceNumber,
+            priceCurrency: 'INR',
+            availability: 'https://schema.org/InStock',
+            url: `https://avengersholidays.in/packages/${pkg.id}`,
+          },
+        }
+      : null
+
   return (
     <>
+      <Seo
+        title={pkg.name || 'Tour Package'}
+        description={String(
+          pkg.shortDescription || pkg.overview || 'South India tour package by Avengers Holidays.',
+        ).slice(0, 158)}
+        path={`/packages/${pkg.id}`}
+        jsonLd={tripJsonLd}
+      />
       <Hero
         size="detail"
         image={pkg.image}

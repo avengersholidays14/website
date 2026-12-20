@@ -1,13 +1,15 @@
 /**
- * Supabase Storage helpers for the migrated image folders:
- *   - happyclient
- *   - gallery
- *   - photos (packages, destinations, reviews, route-destinations)
+ * Supabase Storage helpers.
  *
- * Returns the same `{ url, storagePath, fileName }` shape as the Firebase
- * storage helper so callers can stay agnostic.
+ * Public retrieval uses the configured Supabase client. Upload, delete, and
+ * authenticated listing go through /api/supabase-storage, which verifies the
+ * Firebase ID token and the active Admin/Staff Firestore profile on the
+ * server before using the server-only Supabase secret key. Therefore the
+ * browser does not need a second Supabase Auth session, and Firebase remains
+ * the only Admin login system.
  */
 import { supabase } from './client'
+import { getFirebaseIdToken } from '../firebase/auth'
 
 export const SUPABASE_FOLDERS = {
   happyclient: 'happyclient',
@@ -41,7 +43,6 @@ function isHeic(file) {
 
 /** Convert a File to a WebP Blob via canvas when the browser can decode it. */
 async function toWebpBlob(file) {
-  // Try native decoding first (works for jpeg/png/webp in all modern browsers).
   let bitmap
   try {
     bitmap = await createImageBitmap(file)
@@ -66,86 +67,128 @@ export function validateSupabaseImageFile(file) {
   if (!file) return
   const t = (file.type || '').toLowerCase()
   const name = (file.name || '').toLowerCase()
-  const ok = ALLOWED.includes(t) || name.endsWith('.heic') || name.endsWith('.heif') ||
-    name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png') || name.endsWith('.webp')
+  const ok =
+    ALLOWED.includes(t) ||
+    name.endsWith('.heic') ||
+    name.endsWith('.heif') ||
+    name.endsWith('.jpg') ||
+    name.endsWith('.jpeg') ||
+    name.endsWith('.png') ||
+    name.endsWith('.webp')
   if (!ok) throw new Error('Unsupported file type. Please choose a JPG, PNG, WEBP or HEIC image.')
   if (file.size > MAX_BYTES) throw new Error('That image is too large. Maximum size is 10 MB.')
 }
 
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read the converted image.'))
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result)
+    }
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function storageApiRequest(payload) {
+  const token = await getFirebaseIdToken()
+  if (!token) {
+    throw new Error('Your Firebase Admin session is not available. Sign in again, then retry.')
+  }
+
+  const response = await fetch('/api/supabase-storage', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const status = response.status
+    const message = body.error || 'Supabase image operation failed.'
+    if (status === 401) {
+      throw new Error(`${message} Sign out and sign in again, then retry.`)
+    }
+    if (status === 403) {
+      throw new Error(`${message} Only active Admin or Staff accounts can manage images.`)
+    }
+    if (status === 404) {
+      throw new Error('Image storage endpoint was not found. Locally, restart Vite so the dev bridge loads; in production, verify the /api/supabase-storage deployment and bucket configuration.')
+    }
+    throw new Error(message)
+  }
+  return body
+}
+
 export async function uploadSupabaseImage({ file, bucket, entityId = null, pathPrefix = null, onProgress }) {
-  if (!supabase) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.')
-
-  // Verify an authenticated Supabase session exists before attempting the
-  // upload — without it the INSERT is rejected by RLS with a 403.
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
-  if (sessionError) {
-    console.error('[SupabaseStorage] getSession error:', sessionError.message)
-    throw new Error('Could not verify the Supabase session: ' + (sessionError.message || 'unknown error'))
-  }
-  const session = sessionData?.session
-  if (!session?.user?.id || !session?.access_token) {
-    console.error('[SupabaseStorage] No authenticated Supabase session. supabaseReady should be false.')
-    throw new Error('Please authenticate with Supabase before uploading.')
-  }
-  // (diagnostic moved below where cleanBucket/objectPath are defined)
-
   validateSupabaseImageFile(file)
   onProgress?.(10)
   const { blob, ext } = await toWebpBlob(file)
   onProgress?.(40)
+
   const cleanBucket = String(bucket).replace(/^\/+|\/+$/g, '')
   const cleanEntity = entityId ? String(entityId).replace(/[^a-zA-Z0-9._-]/g, '-') : 'uploads'
   const fileName = `${randomSuffix()}.${ext}`
-  const objectPath = pathPrefix
-    ? `${pathPrefix}/${cleanEntity}/${fileName}`
-    : `${cleanEntity}/${fileName}`
-  console.info('[SupabaseStorage] uploading, user:', session.user.id, 'bucket:', cleanBucket, 'path:', objectPath)
-  const { error } = await supabase.storage.from(cleanBucket).upload(objectPath, blob, {
+  const objectPath = pathPrefix ? `${pathPrefix}/${cleanEntity}/${fileName}` : `${cleanEntity}/${fileName}`
+
+  const dataBase64 = await blobToBase64(blob)
+  onProgress?.(65)
+  const result = await storageApiRequest({
+    action: 'upload',
+    bucket: cleanBucket,
+    path: objectPath,
     contentType: `image/${ext}`,
-    upsert: false,
+    dataBase64,
   })
-  if (error) {
-    const msg = (error.message || '').toLowerCase()
-    if (msg.includes('row-level security') || msg.includes('permission') || error.status === 403) {
-      console.error('[SupabaseStorage] RLS denied. session user:', session.user.id, 'error:', error.message, error)
-      throw new Error('Supabase Storage permission denied. Check the authenticated user and deployed INSERT policy.')
-    }
-    if (msg.includes('bucket') && msg.includes('not found')) {
-      throw new Error('The configured Supabase Storage bucket does not exist.')
-    }
-    throw new Error(error.message || 'Upload failed.')
-  }
-  onProgress?.(90)
-  const { data } = supabase.storage.from(cleanBucket).getPublicUrl(objectPath)
   onProgress?.(100)
-  return { url: data.publicUrl, storagePath: `${cleanBucket}/${objectPath}`, fileName, bucket: cleanBucket }
+  return {
+    url: result.url,
+    storagePath: result.storagePath,
+    fileName: result.fileName || fileName,
+    bucket: result.bucket || cleanBucket,
+  }
 }
 
 export async function deleteSupabaseImage(bucket, storagePath) {
-  if (!supabase || !bucket || !storagePath) return false
-  // storagePath may be "bucket/objectPath" or just "objectPath"
-  let b = bucket
+  if (!bucket || !storagePath) return false
   let objectPath = storagePath
   if (storagePath.startsWith(`${bucket}/`)) {
     objectPath = storagePath.slice(bucket.length + 1)
-  } else if (storagePath.includes('/') && !storagePath.startsWith(bucket)) {
-    // allow "bucket/path" passed as storagePath with bucket omitted
   }
-  const { error } = await supabase.storage.from(b).remove([objectPath])
-  if (error) throw new Error(error.message || 'Could not delete the image.')
+  await storageApiRequest({ action: 'delete', bucket, path: objectPath })
   return true
 }
 
 export async function listSupabaseImages(bucket, prefix = '') {
-  if (!supabase) return []
-  const { data, error } = await supabase.storage.from(bucket).list(prefix, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } })
-  if (error) return []
-  const items = []
-  for (const f of data || []) {
-    if (!f.name) continue
-    const path = prefix ? `${prefix}/${f.name}` : f.name
-    const { data: u } = supabase.storage.from(bucket).getPublicUrl(path)
-    items.push({ name: f.name, storagePath: `${bucket}/${path}`, url: u.publicUrl })
+  try {
+    const result = await storageApiRequest({ action: 'list', bucket, prefix })
+    return Array.isArray(result.items) ? result.items : []
+  } catch {
+    return []
   }
-  return items
+}
+
+/** Public URL helper retained for existing callers; no session is required. */
+export function getSupabasePublicUrl(bucket, objectPath) {
+  if (!supabase) return ''
+  return supabase.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl
+}
+
+/**
+ * Parse a Supabase public object URL back into { bucket, path }.
+ * Returns null for external/legacy URLs so callers can skip them safely.
+ */
+export function parseSupabasePublicUrl(value) {
+  const match = /\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/.exec(
+    String(value ?? '').split('?')[0],
+  )
+  if (!match) return null
+  try {
+    return { bucket: decodeURIComponent(match[1]), path: decodeURIComponent(match[2]) }
+  } catch {
+    return null
+  }
 }

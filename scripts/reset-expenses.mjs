@@ -18,6 +18,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { getFirestore, collection, getDocs, deleteDoc, doc } from 'firebase/firestore'
+import { confirmDestructive } from './lib/confirm.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -28,7 +29,11 @@ function loadEnv() {
   if (fs.existsSync(envPath)) {
     for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
       const m = line.match(/^([^#=]+)=(.*)$/)
-      if (m && !process.env[m[1].trim()]) process.env[m[1].trim()] = m[2].trim()
+      const key = m?.[1].trim()
+      // Never load Admin credentials from disk; pass them inline per run.
+      if (m && !['ADMIN_EMAIL', 'ADMIN_PASSWORD'].includes(key) && !process.env[key]) {
+        process.env[key] = m[2].trim()
+      }
     }
   }
 }
@@ -47,7 +52,7 @@ const firebaseConfig = {
 const email = env('ADMIN_EMAIL')
 const password = env('ADMIN_PASSWORD')
 if (!email || !password) {
-  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (env or .env.local).')
+  console.error('Pass ADMIN_EMAIL and ADMIN_PASSWORD inline in the environment for this run (never store them in .env.local).')
   process.exit(1)
 }
 if (!env('VITE_FIREBASE_PROJECT_ID')) {
@@ -72,6 +77,15 @@ async function main() {
   const backupFile = path.join(backupDir, `expenses-reset-${Date.now()}.json`)
   fs.writeFileSync(backupFile, JSON.stringify({ createdAt: new Date().toISOString(), expenses, count: expenses.length }, null, 2))
   console.log('Backup written:', backupFile, '(', expenses.length, 'records )')
+
+  const confirmed = await confirmDestructive(
+    process.argv.slice(2),
+    `About to permanently delete ${expenses.length} expense records.`,
+  )
+  if (!confirmed) {
+    console.log('Cancelled — nothing was deleted.')
+    process.exit(0)
+  }
 
   console.log(`Deleting ${expenses.length} expense records...`)
   let deleted = 0

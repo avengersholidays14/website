@@ -24,6 +24,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { getFirestore, collection, getDocs, deleteDoc, doc, getDoc } from 'firebase/firestore'
+import { confirmDestructive } from './lib/confirm.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -34,7 +35,11 @@ function loadEnv() {
   if (fs.existsSync(envPath)) {
     for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
       const m = line.match(/^([^#=]+)=(.*)$/)
-      if (m && !process.env[m[1].trim()]) process.env[m[1].trim()] = m[2].trim()
+      const key = m?.[1].trim()
+      // Never load Admin credentials from disk; pass them inline per run.
+      if (m && !['ADMIN_EMAIL', 'ADMIN_PASSWORD'].includes(key) && !process.env[key]) {
+        process.env[key] = m[2].trim()
+      }
     }
   }
 }
@@ -43,7 +48,7 @@ loadEnv()
 const email = env('ADMIN_EMAIL')
 const password = env('ADMIN_PASSWORD')
 if (!email || !password) {
-  console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (env or .env.local).')
+  console.error('Pass ADMIN_EMAIL and ADMIN_PASSWORD inline in the environment for this run (never store them in .env.local).')
   process.exit(1)
 }
 if (!env('VITE_FIREBASE_PROJECT_ID')) {
@@ -105,6 +110,15 @@ async function main() {
 
   if (DRY_RUN) {
     console.log('Dry run complete — no changes made.')
+    process.exit(0)
+  }
+
+  const confirmed = await confirmDestructive(
+    args,
+    `About to permanently delete ${trips.length} trips, ${expensesToDelete.length} expenses and ${billsToDelete.length} bills.`,
+  )
+  if (!confirmed) {
+    console.log('Cancelled — nothing was deleted.')
     process.exit(0)
   }
 

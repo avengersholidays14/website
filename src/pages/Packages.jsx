@@ -8,6 +8,7 @@ import Button from '../components/ui/Button'
 import FilterPills from '../components/ui/FilterPills'
 import SearchInput from '../components/ui/SearchInput'
 import { CardSkeletonGrid, EmptyState, ErrorState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { img } from '../data/images'
 import { usePublishedDestinations } from '../firebase/collections/destinations'
 import { usePublishedPackages } from '../firebase/collections/packages'
@@ -144,6 +145,11 @@ export default function Packages() {
 
   return (
     <>
+      <Seo
+        title="Tour Packages"
+        description="Costed South India tour packages with stay, transport, listed meals and entry tickets included. Compare itineraries and request a quote."
+        path="/packages"
+      />
       <Hero
         size="packages"
         image={img.roadTrip}

@@ -6,6 +6,7 @@ import CTASection from '../components/sections/CTASection'
 import Button from '../components/ui/Button'
 import FilterPills from '../components/ui/FilterPills'
 import { CardSkeletonGrid, EmptyState, ErrorState } from '../components/ui/States'
+import Seo from '../components/seo/Seo'
 import { GALLERY_CATEGORIES } from '../data/constants'
 import { img } from '../data/images'
 import { usePublishedGallery } from '../firebase/collections/gallery'
@@ -37,6 +38,11 @@ export default function Gallery() {
 
   return (
     <>
+      <Seo
+        title="Photo Gallery"
+        description="Photos from Avengers Holidays group trips across South India: hill stations, backwaters, wildlife and heritage circuits."
+        path="/gallery"
+      />
       <div className="bg-[#100E0D] -mt-[7.25rem] pt-[7.25rem] pb-4 sm:pb-6 flex items-end">
         <div className="mx-auto w-full max-w-[80rem] px-6 sm:px-8 lg:px-10">
           <nav aria-label="Breadcrumb" className="mt-4 mb-3 sm:mt-6">

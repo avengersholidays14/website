@@ -12,6 +12,9 @@ export default function AdminLayout() {
 
   return (
     <AdminToastProvider>
+      {/* Admin routes must never be indexed (React 19 hoists these to <head>). */}
+      <title>Admin | Avengers Holidays</title>
+      <meta name="robots" content="noindex,nofollow" />
       <div className="min-h-screen bg-sand-100">
         <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 

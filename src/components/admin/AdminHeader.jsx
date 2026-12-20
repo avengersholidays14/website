@@ -11,7 +11,7 @@ import { NAV_LOOKUP } from './nav'
 const OWNER_EMAIL = 'avengersholidays14@gmail.com'
 
 export default function AdminHeader({ onMenu }) {
-  const { user, logout, supabaseReady, supabaseError, isTester } = useAdminAuth()
+  const { user, logout, isTester } = useAdminAuth()
   const isOwnerAccount = user?.email?.trim().toLowerCase() === OWNER_EMAIL
   const roleLabel = isOwnerAccount ? 'Owner' : user?.role
   const navigate = useNavigate()
@@ -48,15 +48,6 @@ export default function AdminHeader({ onMenu }) {
       {isTester && (
         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-700 ring-1 ring-inset ring-amber-200">
           Tester · read only
-        </span>
-      )}
-
-      {!isTester && !supabaseReady && (
-        <span
-          title={supabaseError ?? 'Supabase session not established — image uploads will fail.'}
-          className="hidden items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[0.6875rem] font-bold text-amber-700 ring-1 ring-inset ring-amber-200 sm:inline-flex"
-        >
-          Supabase not connected
         </span>
       )}
 

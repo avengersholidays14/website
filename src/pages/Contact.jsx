@@ -9,6 +9,7 @@ import EnquiryForm from '../components/sections/EnquiryForm'
 import Hero from '../components/sections/Hero'
 import Button from '../components/ui/Button'
 import SectionTitle from '../components/ui/SectionTitle'
+import Seo from '../components/seo/Seo'
 import { company, mailLink, telLink, whatsappLink } from '../data/company'
 import { img } from '../data/images'
 
@@ -17,6 +18,11 @@ const DIRECTIONS_URL = `https://www.google.com/maps/search/?api=1&query=${encode
 export default function Contact() {
   return (
     <>
+      <Seo
+        title="Contact Us"
+        description="Talk to an Avengers Holidays coordinator in Coimbatore by phone, WhatsApp or email, or visit our office to plan your South India group trip."
+        path="/contact"
+      />
       <Hero
         size="page"
         image={img.lakeBoats}
