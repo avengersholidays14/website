@@ -22,6 +22,7 @@ export default function SmartImage({
   onReady,
   fallbackSrc = '',
   sizes,
+  imgStyle,
   children,
   ...rest
 }) {
@@ -90,6 +91,7 @@ export default function SmartImage({
           loading={loading}
           fetchPriority={fetchPriority}
           sizes={sizes}
+          style={imgStyle}
           decoding="async"
           onLoad={() => markReady()}
           onError={handleError}

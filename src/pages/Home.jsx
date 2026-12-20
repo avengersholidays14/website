@@ -28,6 +28,7 @@ const STAT_ICONS = {
 
 function HighlightTile({ item, index }) {
   const ref = useReveal()
+  const hasCaption = Boolean(item.title || item.note)
 
   return (
     <article
@@ -35,23 +36,32 @@ function HighlightTile({ item, index }) {
       className="reveal group relative isolate aspect-[4/3] overflow-hidden rounded-2xl"
       style={{ transitionDelay: `${index * 60}ms` }}
     >
+      {/* absolute! overrides SmartImage's hard-coded `relative` wrapper so the
+          photo fills the whole card (no grey strip under short images). */}
       <SmartImage
         src={item.image}
-        alt={item.title}
-        className="absolute inset-0 -z-10"
-        imgClassName="transition-transform duration-700 ease-out group-hover:scale-108"
+        alt={item.title || ''}
+        className="absolute! inset-0 -z-10 h-full w-full"
+        imgClassName="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+        imgStyle={{ objectPosition: item.focus || 'center' }}
       />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950/88 via-navy-950/35 to-navy-950/5"
-      />
+      {hasCaption && (
+        <>
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950/88 via-navy-950/35 to-navy-950/5"
+          />
 
-      <div className="flex h-full flex-col justify-end p-5 sm:p-6">
-        <h3 className="mt-4 font-display text-xl font-bold text-white">{item.title}</h3>
-        {item.note && (
-          <p className="mt-1.5 text-sm leading-relaxed text-navy-200">{item.note}</p>
-        )}
-      </div>
+          <div className="flex h-full flex-col justify-end p-5 sm:p-6">
+            {item.title && (
+              <h3 className="mt-4 font-display text-xl font-bold text-white">{item.title}</h3>
+            )}
+            {item.note && (
+              <p className="mt-1.5 text-sm leading-relaxed text-navy-200">{item.note}</p>
+            )}
+          </div>
+        </>
+      )}
     </article>
   )
 }
@@ -69,6 +79,7 @@ export default function Home() {
         image: item.src,
         title: item.title || 'Gallery highlight',
         note: item.destination || item.category || '',
+        focus: item.focus || item.objectPosition || '',
       })),
     [publishedGallery],
   )
